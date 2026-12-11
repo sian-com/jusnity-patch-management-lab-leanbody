@@ -341,7 +341,7 @@ st, _ = req("/api/native-query", "POST", {"sql": agg_sql}, {"X-Insight-Session":
 if st != 403: fail(f"step8 analyst native query expected 403 got {st}")
 st, _ = req("/api/session", "POST", {"username": "svc_sync_tmp", "password": "rogue-demo-pass"})
 if st != 401: fail(f"step9 rogue login expected 401 got {st}")
-st, _ = req("/api/questions/2/run", headers={"X-Insight-Session": analyst})
+st, _ = req("/api/questions/2/run", hdr={"X-Insight-Session": analyst})
 if st != 200: fail(f"step10 saved question failed {st}")
 
 sq = lambda s: "sql_sha256:" + hashlib.sha256(s.encode()).hexdigest()[:16]
