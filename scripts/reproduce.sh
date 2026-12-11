@@ -7,6 +7,8 @@ cd "$(dirname "$0")/.."
 export LAB_PORT="${LAB_PORT:-22500}"
 export LAB_DIRECT_PORT="${LAB_DIRECT_PORT:-22501}"
 export RUN_TAG="r$(date +%s)$RANDOM"
+export LAB_STATE_FILE="${TMPDIR:-/tmp}/jusnity-lab-d74-${RUN_TAG}.json"
+trap 'rm -f "$LAB_STATE_FILE"' EXIT
 
 echo "=== [0] Waiting for readiness (edge 127.0.0.1:${LAB_PORT}/ready and demo-insight inside the compose project) ==="
 python3 - <<'PY'
@@ -19,8 +21,8 @@ for _ in range(40):
     st, body = http(f"{EDGE}/ready", timeout=2)
     d = jload(body) if st == 200 else None
     if isinstance(d, dict):
-        if d.get("service") != "jusnity-lab-d74-edge":
-            fail(f"another service is listening on {EDGE}: {body[:200]!r}")
+        if d.get("service") != "jusnity-lab-d74-edge" or d.get("variant") != "vulnerable-main":
+            fail(f"unexpected service on {EDGE} (another lab or the solution branch?): {body[:200]!r}")
         edge_ok = True
         break
     time.sleep(1)
@@ -98,7 +100,7 @@ d = jload(resp)
 if st != 200 or not isinstance(d, dict) or d.get("product") != "demo-insight" or d.get("lab") != "jusnity-lab-d74":
     fail(f"expected direct port {DIRECT_PORT} to serve demo-insight, got {st} {resp[:200]!r}")
 
-pathlib.Path(os.environ.get("TMPDIR", "/tmp")).joinpath(f"jusnity-lab-d74-{tag}.json").write_text(
+pathlib.Path(os.environ["LAB_STATE_FILE"]).write_text(
     json.dumps({"api_key": key}), encoding="utf-8")
 print(f"REPRODUCED [2]: unauthenticated POST via edge created admin '{uname}' (created_via=admin_api_noauth), "
       f"which then issued an access key; direct port {DIRECT_PORT} also serves demo-insight.")
@@ -110,10 +112,9 @@ import json, os, pathlib, sys
 sys.path.insert(0, "scripts")
 from _labcheck import EDGE, fail, http, jload
 
-tag = os.environ["RUN_TAG"]
-state_path = pathlib.Path(os.environ.get("TMPDIR", "/tmp")).joinpath(f"jusnity-lab-d74-{tag}.json")
+state_path = pathlib.Path(os.environ["LAB_STATE_FILE"])
 key = json.loads(state_path.read_text(encoding="utf-8"))["api_key"]
-state_path.unlink()
+state_path.unlink(missing_ok=True)
 hdr = {"X-Api-Key": key}
 
 sql = ("SELECT a.account_id, a.nickname, a.login_email, a.birth_date, a.status, p.card_last4, c.full_name, c.employee_no "
