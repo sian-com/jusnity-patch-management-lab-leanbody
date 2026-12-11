@@ -87,12 +87,24 @@ CREATE TABLE insight_meta.audit_events (
     target        text NOT NULL DEFAULT ''
 );
 
+-- [3][4] 接続ごとに必要な権限だけを与える
+REVOKE ALL ON DATABASE lab_service FROM PUBLIC;
+REVOKE ALL ON SCHEMA public FROM PUBLIC;
+
 -- 分析ツール自身の設定用の接続
-CREATE ROLE insight_meta_app LOGIN PASSWORD 'insight_meta_demo_pass';
+CREATE ROLE insight_meta_app LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE PASSWORD 'insight_meta_demo_pass';
+GRANT CONNECT ON DATABASE lab_service TO insight_meta_app;
 GRANT USAGE ON SCHEMA insight_meta TO insight_meta_app;
-GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA insight_meta TO insight_meta_app;
+GRANT SELECT, INSERT, UPDATE ON insight_meta.users, insight_meta.sessions, insight_meta.api_keys TO insight_meta_app;
+GRANT SELECT ON insight_meta.saved_questions TO insight_meta_app;
+-- [4] 監査の記録は追記と参照だけ（書き換え・削除はできない）
+GRANT SELECT, INSERT ON insight_meta.audit_events TO insight_meta_app;
 GRANT USAGE ON ALL SEQUENCES IN SCHEMA insight_meta TO insight_meta_app;
 
--- 分析用のデータ接続
--- 設定の不備：スーパーユーザーで接続しており、会員データ・分析ツールの設定まで何でも読める
-CREATE ROLE insight_datasource LOGIN SUPERUSER PASSWORD 'insight_ds_demo_pass';
+-- [3] 分析用のデータ接続：非スーパーユーザー。集計ビューの読み取りだけ
+-- [4] パスワードは再発行した値（当時の insight_ds_demo_pass は使えない）
+CREATE ROLE insight_datasource LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT PASSWORD 'insight_ds_rotated_demo_pass';
+GRANT CONNECT ON DATABASE lab_service TO insight_datasource;
+GRANT USAGE ON SCHEMA analytics TO insight_datasource;
+GRANT SELECT ON analytics.daily_signups, analytics.status_summary TO insight_datasource;
+ALTER ROLE insight_datasource SET default_transaction_read_only = on;

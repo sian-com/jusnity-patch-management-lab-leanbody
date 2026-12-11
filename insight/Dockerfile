@@ -8,7 +8,7 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
 # 動かすリリース（vendor/demo_insight-<版>/ を取り込む）
-ARG INSIGHT_VERSION=1.4.2
+ARG INSIGHT_VERSION=1.4.3
 COPY vendor/demo_insight-${INSIGHT_VERSION}/demo_insight/ /app/demo_insight/
 
 USER 10001:10001
