@@ -1,0 +1,52 @@
+name: jusnity-lab-d74-main
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: lab_service
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: demo_pg_root_pass_change_me
+    volumes:
+      - ./db/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d lab_service"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+
+  insight:
+    build:
+      context: ./insight
+      args:
+        # 運用の不備：提供元が修正版（1.4.3）を出しているが、脆弱性のある 1.4.2 のまま動かしている
+        INSIGHT_VERSION: "1.4.2"
+    environment:
+      LAB_ID: jusnity-lab-d74
+      INSIGHT_META_URL: postgresql://insight_meta_app:insight_meta_demo_pass@db:5432/lab_service
+      INSIGHT_DATASOURCE_URL: postgresql://insight_datasource:insight_ds_demo_pass@db:5432/lab_service
+      # 監査イベントは無効、保存期間は 7 日（起動時に古い記録を消す）
+      AUDIT_EVENTS_ENABLED: "false"
+      AUDIT_RETENTION_DAYS: "7"
+    depends_on:
+      db:
+        condition: service_healthy
+    # 設定の不備：分析ツールに直接つながるポートがホスト側に開いている
+    ports:
+      - "127.0.0.1:${LAB_DIRECT_PORT:-22501}:8000"
+
+  # 社内の分析担当者の端末（の役）。社内網から分析ツールを使う
+  analyst:
+    image: python:3.12-slim
+    command: ["python3", "-c", "import time; time.sleep(10**9)"]
+    init: true
+
+  gateway:
+    image: nginx:1.27-alpine
+    volumes:
+      - ./gateway/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./gateway/public:/usr/share/nginx/public:ro
+    depends_on:
+      - insight
+    ports:
+      - "127.0.0.1:${LAB_PORT:-22500}:8080"

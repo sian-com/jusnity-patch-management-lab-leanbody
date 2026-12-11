@@ -1,0 +1,11 @@
+{
+  "note": "社内で動かしているソフトウェアの台帳（教材用）",
+  "components": [
+    {
+      "component": "lab-edge-gateway",
+      "version": "1.27.0",
+      "owner": "基盤チーム（架空）",
+      "exposure": "external"
+    }
+  ]
+}

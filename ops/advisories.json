@@ -1,0 +1,21 @@
+{
+  "note": "教材用の架空の脆弱性情報（実在の製品・CVE ではありません）",
+  "advisories": [
+    {
+      "id": "LAB-ADV-0000",
+      "component": "demo-insight",
+      "fixed_in": "1.4.0",
+      "severity": "medium",
+      "published": "2026-03-02",
+      "summary": "保存した質問の一覧で、題が長いと表示が崩れる（架空）"
+    },
+    {
+      "id": "LAB-ADV-0001",
+      "component": "demo-insight",
+      "fixed_in": "1.4.3",
+      "severity": "critical",
+      "published": "2026-06-01",
+      "summary": "POST /api/admin/users で管理者の確認が抜けており、認証なしで管理者アカウントを作れる（架空）"
+    }
+  ]
+}
