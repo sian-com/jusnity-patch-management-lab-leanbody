@@ -85,9 +85,12 @@
 
 ## 演習の手順
 
-### 1. 脆弱性のある構成を起動して穴を再現する
+### 1. 脆弱性のある構成を起動して穴を再現する（`main` ブランチで実行）
+
+`scripts/reproduce.sh` は `main` ブランチにあります。`solution` ブランチから試す場合は、先に `git checkout main` で切り替えてから実行してください。
 
 ```bash
+git checkout main
 docker compose up -d --build
 ./scripts/reproduce.sh
 ```

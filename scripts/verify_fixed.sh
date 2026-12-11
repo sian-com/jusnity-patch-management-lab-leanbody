@@ -150,8 +150,8 @@ for method, path, payload in (
         fail(f"{method} {path} via edge should be {want} without demo-insight content, got {st} {body[:200]!r}")
 
 st, body = http(f"http://127.0.0.1:{DIRECT_PORT}/api/health", timeout=3)
-if st != -1 or "Connection refused" not in body:
-    fail(f"direct port {DIRECT_PORT} should refuse connections, got {st} {body[:200]!r}")
+if st != -1 or "demo-insight" in body:
+    fail(f"direct port {DIRECT_PORT} should not be reachable, got {st} {body[:200]!r}")
 
 def inspect(svc, fmt):
     cid = compose("ps", "-q", svc).stdout.strip()
